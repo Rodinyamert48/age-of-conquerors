@@ -122,7 +122,8 @@ export default function MapCanvas(props: Props) {
       }, 180);
     }
     // Muharebe animasyonu
-    if (l.animations && Object.keys(l.rctx.s.battles).length) {
+    if (l.selection.flash) setTimeout(() => requestDraw(), 40);
+    else if (l.animations && Object.keys(l.rctx.s.battles).length) {
       setTimeout(() => requestDraw(), 50);
     }
   }

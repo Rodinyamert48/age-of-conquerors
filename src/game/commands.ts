@@ -12,7 +12,7 @@ import { TECHS } from './defs/techs';
 import { startAssimilation } from './assimilation';
 import { spyOperation, type SpyOp } from './espionage';
 import { callLoan, divest, invest, issueBond, lend, printMoney, repayLoan, setIdeology, setOilPolicy, startProject } from './finance';
-import { assignGeneral, dismissGeneral, hireGeneral } from './generals';
+import { assignGeneral, autoAssignGenerals, dismissGeneral, hireGeneral } from './generals';
 import { castVote, propose as unPropose } from './un';
 import { customizeCountry, formUnion, moveCapital, renameProvince } from './society';
 import { aiNuclear, buildNuke, launchNuke } from './nuclear';
@@ -65,7 +65,8 @@ export type Command =
   | { type: 'oilPolicy'; policy: 'cut' | 'normal' | 'boost' }
   | { type: 'startProject'; id: string }
   | { type: 'setIdeology'; id: string }
-  | { type: 'hireGeneral' }
+  | { type: 'hireGeneral'; province?: number }
+  | { type: 'autoAssignGenerals' }
   | { type: 'assignGeneral'; general: string; army: string | null }
   | { type: 'dismissGeneral'; general: string }
   | { type: 'unPropose'; kind: 'sanction' | 'condemn' | 'peacekeeping'; target: Tag; war?: string; buy?: number }
@@ -408,8 +409,14 @@ function dispatch(ctx: Ctx, cmd: Command): CommandResult {
       return res(startProject(ctx, me, cmd.id));
     case 'setIdeology':
       return res(setIdeology(ctx, me, cmd.id));
-    case 'hireGeneral':
-      return res(hireGeneral(ctx, me));
+    case 'hireGeneral': {
+      const r = hireGeneral(ctx, me, cmd.province);
+      return r.ok ? ok({ level: r.level }) : fail(r.error ?? 'err.unknown');
+    }
+    case 'autoAssignGenerals': {
+      const r = autoAssignGenerals(ctx, me);
+      return r.ok ? ok({ assigned: r.assigned }) : fail(r.error ?? 'err.unknown');
+    }
     case 'assignGeneral':
       return res(assignGeneral(ctx, me, cmd.general, cmd.army));
     case 'dismissGeneral':

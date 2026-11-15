@@ -58,6 +58,8 @@ export interface SettingsState {
   keyboardShortcuts: boolean;
   /** erişilebilirlik: renk körlüğü paleti ve yazı boyutu */
   colorBlind: boolean;
+  /** tur sonunda kazanılan/kaybedilen bölgeleri tek tek göster */
+  territoryReview: boolean;
   textSize: 'normal' | 'large' | 'xlarge';
   keys: Record<KeyAction, string>;
   set: (patch: Partial<Omit<SettingsState, 'set' | 'reset' | 'setKey'>>) => void;
@@ -95,6 +97,7 @@ const DEFAULTS: Omit<SettingsState, 'set' | 'reset' | 'setKey'> = {
   defaultMapMode: 'political',
   keyboardShortcuts: true,
   colorBlind: false,
+  territoryReview: true,
   textSize: 'normal',
   keys: DEFAULT_KEYS,
 };

@@ -102,6 +102,10 @@ function buildingValue(ctx: Ctx, c: Country, p: number, id: BuildingId, threatBo
       return c.ai.focus === 'military' ? s.meta.avgProvinceOutput * 0.0015 : s.meta.avgProvinceOutput * 0.0006;
     case 'fort':
       return threatBorder.has(p) && ps.buildings[B_FORT] < 2 ? s.meta.avgProvinceOutput * 0.003 : 0;
+    case 'camp':
+      return c.ai.focus === 'military' && p === c.capital ? s.meta.avgProvinceOutput * 0.0008 : 0;
+    case 'academy':
+      return 0;
   }
 }
 

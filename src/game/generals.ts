@@ -5,7 +5,9 @@
 import type { Ctx } from './ctx';
 import type { Army, General, Modifiers, Tag } from './types';
 import { FIRST, LAST } from './ministers';
-import { chance, hashString } from './rng';
+import { chance, hashString, weightedPick } from './rng';
+import { provincesOf } from './ctx';
+import { B_ACADEMY } from './economy';
 import { notify, newId } from './notify';
 
 export interface GeneralTrait {
@@ -26,7 +28,7 @@ export const GENERAL_TRAITS: GeneralTrait[] = [
   G('reckless', 'Gözü Kara', 'Reckless', { infantryPower: 0.18 }, { morale: -0.06, attrition: 0.15 }),
 ];
 
-export const GENERAL_LIMIT = 5;
+export const GENERAL_LIMIT = 15;
 export const GENERAL_MAX_LEVEL = 5;
 
 export function traitDef(id: string): GeneralTrait | undefined {
@@ -53,10 +55,38 @@ export function generalMods(g: General): Partial<Modifiers> {
   return out;
 }
 
-export function hireGeneral(ctx: Ctx, tag: Tag): { ok: boolean; error?: string } {
+/**
+ * Akademi seviyesine göre yıldız olasılıkları (1★…5★, yüzde). Seviye yükseldikçe yüksek yıldız olasılığı artar.
+ */
+export const STAR_ODDS: Record<number, number[]> = {
+  1: [50, 30, 14, 5, 1],
+  2: [25, 33, 25, 12, 5],
+  3: [10, 22, 30, 24, 14],
+};
+
+/** Ülkenin en yüksek seviyeli akademisi (yoksa -1) */
+export function bestAcademy(ctx: Ctx, tag: Tag): number {
+  let best = -1;
+  let lv = 0;
+  for (const p of provincesOf(ctx, tag)) {
+    const ps = ctx.s.provinces[p];
+    const l = ps.buildings[B_ACADEMY] ?? 0;
+    if (l > lv && ps.controller === tag) {
+      lv = l;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/** General yetiştir: akademisi olan bir bölgede; yıldız sayısı akademi seviyesine bağlı rastgele */
+export function hireGeneral(ctx: Ctx, tag: Tag, province?: number): { ok: boolean; error?: string; level?: number } {
   const s = ctx.s;
   const c = s.countries[tag];
   if (!c?.alive) return { ok: false, error: 'err.invalidTarget' };
+  const p = province ?? bestAcademy(ctx, tag);
+  const ps = p >= 0 ? s.provinces[p] : undefined;
+  if (!ps || ps.owner !== tag || ps.controller !== tag || !(ps.buildings[B_ACADEMY] > 0)) return { ok: false, error: 'general.needAcademy' };
   c.generals ??= [];
   if (c.generals.length >= GENERAL_LIMIT) return { ok: false, error: 'general.limit' };
   const cost = generalCost(ctx, tag);
@@ -64,8 +94,30 @@ export function hireGeneral(ctx: Ctx, tag: Tag): { ok: boolean; error?: string }
   c.treasury -= cost;
   const id = newId(ctx, 'g');
   const h = hashString(`${tag}|${id}|${s.meta.seed}`);
-  c.generals.push({ id, name: `${FIRST[h % FIRST.length]} ${LAST[(h >>> 7) % LAST.length]}`, trait: GENERAL_TRAITS[(h >>> 3) % GENERAL_TRAITS.length].id, level: 1, xp: 0, army: null });
-  return { ok: true };
+  const odds = STAR_ODDS[Math.min(3, ps.buildings[B_ACADEMY])];
+  const level = weightedPick(s, [1, 2, 3, 4, 5], (n) => odds[n - 1]) ?? 1;
+  c.generals.push({ id, name: `${FIRST[h % FIRST.length]} ${LAST[(h >>> 7) % LAST.length]}`, trait: GENERAL_TRAITS[(h >>> 3) % GENERAL_TRAITS.length].id, level, xp: 0, army: null });
+  return { ok: true, level };
+}
+
+/** Boştaki generalleri komutansız kara ordularına ata: en yüksek yıldızlı general en büyük orduya */
+export function autoAssignGenerals(ctx: Ctx, tag: Tag): { ok: boolean; error?: string; assigned?: number } {
+  const s = ctx.s;
+  const c = s.countries[tag];
+  if (!c?.alive) return { ok: false, error: 'err.invalidTarget' };
+  const free = (c.generals ?? []).filter((g) => !g.army || !s.armies[g.army]).sort((a, b) => b.level - a.level || b.xp - a.xp);
+  if (!free.length) return { ok: false, error: 'general.noneFree' };
+  const commanded = new Set((c.generals ?? []).map((g) => g.army).filter((x): x is string => !!x));
+  const armies = Object.values(s.armies)
+    .filter((a) => a.owner === tag && !a.isNavy && !commanded.has(a.id))
+    .sort((a, b) => b.units.infantry - a.units.infantry || (a.id < b.id ? -1 : 1));
+  if (!armies.length) return { ok: false, error: 'general.noArmies' };
+  let n = 0;
+  for (let i = 0; i < Math.min(free.length, armies.length); i++) {
+    free[i].army = armies[i].id;
+    n++;
+  }
+  return { ok: true, assigned: n };
 }
 
 export function assignGeneral(ctx: Ctx, tag: Tag, generalId: string, armyId: string | null): { ok: boolean; error?: string } {

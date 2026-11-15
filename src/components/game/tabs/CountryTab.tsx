@@ -85,6 +85,10 @@ export default function CountryTab() {
       <SectionTitle>{t('simple.keyPolicies')}</SectionTitle>
       <PolicyRow pid="tax" compact />
       <PolicyRow pid="military" compact />
+      {/* AoH2 gibi: verginin altında araştırma, mülteciler ve yatırımlar */}
+      <PolicyRow pid="education" compact />
+      <PolicyRow pid="refugees" compact />
+      <PolicyRow pid="development" compact />
 
       <Collapsible title={t('minister.government')} defaultOpen>
         {leader && (
@@ -116,7 +120,7 @@ export default function CountryTab() {
         <EconomyTab />
       </Collapsible>
       <Collapsible title={t('simple.otherPolicies')}>
-        <PoliciesTab exclude={['tax', 'military']} />
+        <PoliciesTab exclude={['tax', 'military', 'education', 'refugees', 'development']} />
       </Collapsible>
       <Collapsible title={t('country.stabilityBreakdown')} right={<span className="tabular text-xs">{Math.round(c.stability)} → {Math.round(stab.target)}</span>}>
         {stab.parts.map((p) => (

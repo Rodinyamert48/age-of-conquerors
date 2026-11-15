@@ -8,7 +8,9 @@ import { Bar, Button, Collapsible, Flag, SectionTitle, Stat, useConfirm, useToas
 import { useCommand, useReadCtx, useCountryName } from '../hooks';
 import { BUILDING_IDS, type BuildingId } from '@/game/types';
 import { BUILDING_DEFS } from '@/game/defs/buildings';
-import { buildingAvailability, maxRecruitAmount, recruitAvailability } from '@/game/construction';
+import { buildingAvailability, CAMP_RECRUIT, maxRecruitAmount, recruitAvailability } from '@/game/construction';
+import { B_ACADEMY, B_CAMP } from '@/game/economy';
+import { generalCost } from '@/game/generals';
 import { UNIT_DEFS } from '@/game/defs/units';
 import { TERRAIN_DEFS } from '@/game/defs/terrain';
 import { provinceMonthlyIncome } from '@/game/selectors';
@@ -396,14 +398,17 @@ function QuickRecruit({ id }: { id: number }) {
   const state = useGame((s) => s.state)!;
   const ctx = useReadCtx()!;
   const cmd = useCommand();
+  const push = useToasts((s) => s.push);
   const me = state.player;
   const max = maxRecruitAmount(ctx, id, 'infantry');
-  const presets = [5000, 10000, 20000].filter((n) => n <= max);
+  const camp = state.provinces[id].buildings[B_CAMP] ?? 0;
+  // Özel askerî kamp: 30 B / 50 B / 100 B'lik toplu asker basma düğmesi eklenir
+  const presets = [5000, 10000, 20000, ...(camp > 0 ? [CAMP_RECRUIT[camp]] : [])].filter((n) => n <= max);
   if (!presets.length) presets.push(max);
   const info = recruitAvailability(ctx, me, id, 'infantry', presets[0]);
   return (
     <div>
-      <div className="grid grid-cols-3 gap-1">
+      <div className={`grid gap-1 ${presets.length > 3 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {presets.map((n) => {
           const av = recruitAvailability(ctx, me, id, 'infantry', n);
           return (
@@ -420,6 +425,19 @@ function QuickRecruit({ id }: { id: number }) {
           );
         })}
       </div>
+      {camp > 0 && <div className="mt-1 text-[11px] text-gold-soft">{t('camp.active', { level: camp, n: formatCompact(CAMP_RECRUIT[camp], lang, 0) })}</div>}
+      {(state.provinces[id].buildings[B_ACADEMY] ?? 0) > 0 && (
+        <Button
+          size="sm"
+          className="mt-1.5 w-full"
+          onClick={async () => {
+            const r = await cmd({ type: 'hireGeneral', province: id });
+            if (r.ok) push(t('general.trained', { stars: '★'.repeat((r.data as { level: number }).level) }), 'good');
+          }}
+        >
+          {t('general.train')} ({formatMoney(generalCost(ctx, me), lang)})
+        </Button>
+      )}
       <div className={`mt-1 text-[11px] ${info.ok ? 'text-muted' : 'text-danger'}`}>
         {info.ok || info.reason === 'err.noMoney'
           ? t('simple.recruitEach', { n: formatCompact(presets[0], lang, 0), cost: formatMoney(info.cost, lang), days: info.days })

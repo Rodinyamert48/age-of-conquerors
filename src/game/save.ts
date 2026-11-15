@@ -4,7 +4,8 @@
  * araştırmalar, olaylar, yapay zekâ durumu, kurallar, rastgelelik durumu ve tur sayısını içerir.
  */
 import type { GameState } from './types';
-import { SAVE_VERSION } from './engine';
+import { padBuildings, SAVE_VERSION } from './engine';
+import { POLICY_DEFS } from './defs/policies';
 
 export interface SaveEnvelope {
   format: 'age-of-conquerors-save';
@@ -32,6 +33,15 @@ const MIGRATIONS: Record<number, (s: Record<string, unknown>) => Record<string, 
     const provinces = s.provinces as Record<string, unknown>[];
     if (!Array.isArray(provinces) || provinces.length !== MUGLA_SPLIT.oldCount) return { ...s, saveVersion: 2 };
     return { ...splitMugla(s), saveVersion: 2 };
+  },
+  // 2 → 3 (26.3): askerî kamp ve general akademisi binaları, mülteci politikası
+  2: (s) => {
+    const provinces = (s.provinces ?? []) as { buildings?: number[] }[];
+    for (const p of provinces) if (Array.isArray(p.buildings)) p.buildings = padBuildings(p.buildings);
+    for (const c of Object.values((s.countries ?? {}) as Record<string, { policies?: Record<string, number> }>)) {
+      if (c.policies && c.policies.refugees === undefined) c.policies.refugees = POLICY_DEFS.refugees.default;
+    }
+    return { ...s, saveVersion: 3 };
   },
 };
 

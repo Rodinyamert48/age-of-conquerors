@@ -8,6 +8,7 @@
  *   4. Nüfus, insan gücü, ikmal  9. Zafer/yenilgi koşulları
  *   5. Diplomatik süreler        10. Tarih ve tur sayacı
  */
+import { BUILDING_IDS } from './types';
 import { espionageTick } from './espionage';
 import { electionTick } from './elections';
 import { financeTick, powersTick } from './finance';
@@ -42,7 +43,14 @@ import { notify } from './notify';
 import { BAL } from './balance';
 import { fortLevel } from './query';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+/** Bina dizisini güncel bina sayısına tamamla (yeni binalar 0) */
+export function padBuildings(b: number[]): number[] {
+  const out = b.slice(0, BUILDING_IDS.length);
+  while (out.length < BUILDING_IDS.length) out.push(0);
+  return out;
+}
 
 export interface NewGameOptions {
   scenarioId: string;
@@ -187,7 +195,7 @@ export function createGame(world: World, opts: NewGameOptions): Ctx {
       cores,
       pop: setup.pop[p],
       output: setup.output[p],
-      buildings: setup.buildings[p].slice(),
+      buildings: padBuildings(setup.buildings[p]),
       construction: null,
       recruits: [],
       unrest: 0,

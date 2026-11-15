@@ -18,6 +18,10 @@ export interface BuildingDef {
   coastal?: boolean;
   /** dönem nüfus ölçeğine göre minimum nüfus (seviye başına) */
   minPop?: number[];
+  /** seviye n için aynı bölgede gereken başka bina seviyesi */
+  requires?: { building: BuildingId; levels: number[] };
+  /** ülke başına en fazla kaç bölgede kurulabilir */
+  perCountry?: number;
 }
 
 export const BUILDING_DEFS: Record<BuildingId, BuildingDef> = {
@@ -108,6 +112,34 @@ export const BUILDING_DEFS: Record<BuildingId, BuildingDef> = {
     techLevels: [null, 'g_magazines', 'l_machine_guns'],
     terrainCost: { mountains: 1.3, hills: 1.1 },
   },
+  /** Özel askerî kamp: bölgede tek seferde basılabilecek asker sınırını yükseltir (30 B / 50 B / 100 B). Pahalı ve uzun sürer. */
+  camp: {
+    id: 'camp',
+    maxLevel: 3,
+    baseCost: 1.4,
+    ownCost: 0.12,
+    days: 600,
+    timber: 10,
+    iron: 14,
+    techLevels: [null, 'm_standing_army', 'm_conscription'],
+    minPop: [600_000, 1_500_000, 3_000_000],
+    requires: { building: 'military', levels: [2, 3, 3] },
+    forbiddenTerrain: ['marsh', 'jungle'],
+  },
+  /** General akademisi: general yetiştirir; seviye yükseldikçe yüksek yıldızlı general olasılığı artar. Ülke başına en fazla 5. */
+  academy: {
+    id: 'academy',
+    maxLevel: 3,
+    baseCost: 0.9,
+    ownCost: 0.06,
+    days: 540,
+    timber: 5,
+    iron: 4,
+    techLevels: [null, 'm_standing_army', 'm_conscription'],
+    minPop: [250_000, 600_000, 1_200_000],
+    requires: { building: 'military', levels: [1, 2, 3] },
+    perCountry: 5,
+  },
 };
 
 export const BUILDING_INDEX: Record<BuildingId, number> = {
@@ -118,5 +150,7 @@ export const BUILDING_INDEX: Record<BuildingId, number> = {
   road: 4,
   university: 5,
   military: 6,
+  camp: 8,
+  academy: 9,
   fort: 7,
 };

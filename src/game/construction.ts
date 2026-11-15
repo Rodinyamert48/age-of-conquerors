@@ -7,7 +7,7 @@ import { BUILDING_DEFS, BUILDING_INDEX } from './defs/buildings';
 import { UNIT_DEFS } from './defs/units';
 import { TECH_BY_ID, TECH_PREREQ, TECHS } from './defs/techs';
 import { bumpMods, armiesAt, getMods, invalidateArmies, provincesOf, type Ctx } from './ctx';
-import { canAfford, resourcePrice, spend, unitRecruitCost, B_MIL, B_PORT, B_UNIV } from './economy';
+import { canAfford, resourcePrice, spend, unitRecruitCost, B_CAMP, B_MIL, B_PORT, B_UNIV } from './economy';
 import { notify, newId } from './notify';
 import { yearOf } from './calendar';
 import { emptyUnits } from './combat';
@@ -61,6 +61,18 @@ export function buildingAvailability(ctx: Ctx, tag: Tag, p: number, building: Bu
   if (def.coastal && !w.coastal[p]) return fail('build.needsCoast');
   const minPop = def.minPop?.[level - 1];
   if (minPop && ps.pop < minPop * s.meta.popScale) return fail('build.needsPop', { pop: Math.round(minPop * s.meta.popScale) });
+  if (def.requires) {
+    const need = def.requires.levels[level - 1] ?? 0;
+    if (ps.buildings[BUILDING_INDEX[def.requires.building]] < need) return fail('build.needsBuilding', { building: def.requires.building, level: need });
+  }
+  if (def.perCountry && level === 1) {
+    let n = 0;
+    for (const q of provincesOf(ctx, tag)) {
+      const qs = s.provinces[q];
+      if (qs.buildings[idx] > 0 || qs.construction?.building === building) n++;
+    }
+    if (n >= def.perCountry) return fail('build.perCountry', { n: def.perCountry });
+  }
   const mods = getMods(ctx, tag);
   const levelMult = [1, 1.6, 2.4][level - 1] ?? 3;
   const terrMult = def.terrainCost?.[terr] ?? 1;
@@ -100,10 +112,15 @@ export function unitAvailable(ctx: Ctx, tag: Tag, unit: UnitType): boolean {
   return true;
 }
 
+/** Özel askerî kamp seviyesine göre tek seferde basılabilecek asker (0: kampsız standart sınır) */
+export const CAMP_RECRUIT = [20_000, 30_000, 50_000, 100_000];
+
 export function maxRecruitAmount(ctx: Ctx, p: number, unit: UnitType): number {
   const ps = ctx.s.provinces[p];
   if (unit === 'navy') return Math.max(1, ps.buildings[B_PORT] * 5);
-  return Math.max(5000, Math.round((ps.pop * 0.05) / 1000) * 1000);
+  const base = Math.max(5000, Math.round((ps.pop * 0.05) / 1000) * 1000);
+  const camp = ps.buildings[B_CAMP] ?? 0;
+  return camp > 0 ? Math.max(base, CAMP_RECRUIT[camp]) : base;
 }
 
 export function recruitAvailability(ctx: Ctx, tag: Tag, p: number, unit: UnitType, amount: number): Availability {

@@ -16,6 +16,8 @@ import ChatPanel from './ChatPanel';
 import PerfOverlay from './PerfOverlay';
 import MapTools from './MapTools';
 import TurnSummary from './TurnSummary';
+import TerritoryReview from './TerritoryReview';
+import { nextReview } from '@/store/game';
 import { listSaves, readSave } from '@/lib/saves';
 import MinisterDialog from './MinisterDialog';
 import { GameOverDialog, HoverTooltip, MapModeBar, NotificationLog, PauseMenu } from './Overlays';
@@ -151,6 +153,7 @@ export default function GameScreen() {
     return findPath(ctx, a, hoverNode)?.path ?? null;
   }, [ctx, previewArmy, hoverNode, ui.moveMode]);
 
+  const reviewCur = useGame((s) => s.review[s.reviewIdx]);
   const selection: Selection = useMemo(() => {
     const r = ui.right;
     let country: string | null = state?.player ?? null;
@@ -161,8 +164,9 @@ export default function GameScreen() {
       country,
       armies: ui.selectedArmies,
       battle: r?.kind === 'battle' ? r.id : null,
+      flash: reviewCur ? { province: reviewCur.province, good: reviewCur.gained } : null,
     };
-  }, [ui.right, ui.selectedArmies, state]);
+  }, [ui.right, ui.selectedArmies, state, reviewCur]);
 
   // Klavye kısayolları
   useEffect(() => {
@@ -174,6 +178,16 @@ export default function GameScreen() {
         if (!(tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT'))) {
           e.preventDefault();
           useUI.getState().setAdminOpen(!useUI.getState().adminOpen);
+          return;
+        }
+      }
+      // Toprak değişimi gösterimi açıkken Boşluk sıradakine geçer, Esc hepsini atlar (tur bitmez)
+      if (useGame.getState().review.length && (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter')) {
+        const tg = e.target as HTMLElement | null;
+        if (!(tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT'))) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) nextReview(e.code === 'Escape');
           return;
         }
       }
@@ -280,6 +294,7 @@ export default function GameScreen() {
           <MapModeBar />
           <MapTools />
           <TurnSummary />
+          <TerritoryReview />
           <AdminPanel />
           <Tutorial />
           <HoverTooltip />

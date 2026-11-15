@@ -15,7 +15,8 @@ import DiplomacyTab from './tabs/DiplomacyTab';
 import ResearchTab from './tabs/ResearchTab';
 import WarsTab from './tabs/WarsTab';
 import StateTab from './tabs/StateTab';
-import { GENERAL_LIMIT, generalCost, generalMods, traitDef } from '@/game/generals';
+import { bestAcademy, GENERAL_LIMIT, generalCost, generalMods, traitDef } from '@/game/generals';
+import { useToasts } from '@/components/ui';
 import { modsText } from './MinisterDialog';
 
 /** Sade menü: dört sekme (AoH2 kadar basit; ayrıntılar sekmelerin içinde katlanır) */
@@ -79,13 +80,15 @@ export default function LeftPanel() {
 
 function GeneralsCard() {
   const t = useT();
+  const push = useToasts((x) => x.push);
   const lang = useLang();
   const state = useGame((s) => s.state);
   const ctx = useReadCtx();
   const cmd = useCommand();
   if (!state || !ctx) return null;
   const c = state.countries[state.player];
-  const list = c.generals ?? [];
+  const list = [...(c.generals ?? [])].sort((a, b) => b.level - a.level);
+  const academy = bestAcademy(ctx, c.tag);
   return (
     <Collapsible title={t('general.title')} right={<span className="tabular text-xs">{list.length}/{GENERAL_LIMIT}</span>}>
       <p className="mb-1 text-[11px] text-muted">{t('general.hint')}</p>
@@ -96,7 +99,10 @@ function GeneralsCard() {
           <div key={g.id} className="mb-1 rounded border border-line bg-panel-2 px-2 py-1 text-xs">
             <div className="flex justify-between gap-2">
               <span className="text-ink">{g.name}</span>
-              <span className="text-gold-soft">{'★'.repeat(g.level)}</span>
+              <span className="text-gold-soft" title={t('general.level', { n: g.level })}>
+                {'★'.repeat(g.level)}
+                <span className="text-line-2">{'★'.repeat(5 - g.level)}</span>
+              </span>
             </div>
             <div className="text-muted">
               {tr ? (lang === 'tr' ? tr.name.tr : tr.name.en) : ''} · {army ? army.name : t('general.reserve')}
@@ -108,9 +114,30 @@ function GeneralsCard() {
           </div>
         );
       })}
-      <Button size="sm" disabled={list.length >= GENERAL_LIMIT || c.treasury < generalCost(ctx, c.tag)} onClick={() => cmd({ type: 'hireGeneral' }, t('general.hired'))}>
-        {t('general.hire')} ({formatMoney(generalCost(ctx, c.tag), lang)})
-      </Button>
+      {academy < 0 && <p className="mb-1 text-[11px] text-warn">{t('general.needAcademy')}</p>}
+      <div className="flex flex-wrap gap-1">
+        <Button
+          size="sm"
+          disabled={academy < 0 || list.length >= GENERAL_LIMIT || c.treasury < generalCost(ctx, c.tag)}
+          onClick={async () => {
+            const r = await cmd({ type: 'hireGeneral' });
+            if (r.ok) push(t('general.trained', { stars: '★'.repeat((r.data as { level: number }).level) }), 'good');
+          }}
+        >
+          {t('general.train')} ({formatMoney(generalCost(ctx, c.tag), lang)})
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={!list.some((g) => !g.army || !state.armies[g.army])}
+          onClick={async () => {
+            const r = await cmd({ type: 'autoAssignGenerals' });
+            if (r.ok) push(t('general.autoDone', { n: (r.data as { assigned: number }).assigned }), 'good');
+          }}
+        >
+          {t('general.autoAssign')}
+        </Button>
+      </div>
     </Collapsible>
   );
 }

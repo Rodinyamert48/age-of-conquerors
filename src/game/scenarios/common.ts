@@ -100,6 +100,8 @@ export function defaultBuildings(
       university: (u > 3_000_000 ? 2 : u > 800_000 ? 1 : 0) - (T === 0 && u < 2_000_000 ? 1 : 0),
       military: p === capital ? (T >= 2 ? 2 : 1) : 0,
       fort: p === capital ? 1 : 0,
+      camp: 0,
+      academy: 0,
     };
     if (p === capital) {
       lv.university = Math.max(lv.university, T >= 1 ? 1 : 0);

@@ -78,6 +78,19 @@ export const POLICY_DEFS: Record<PolicyId, PolicyDef> = {
     mods: [{}, { development: 0.004 }, { development: 0.008 }, { development: 0.012 }, { development: 0.016 }],
     default: 1,
   },
+  /** Mülteci kabulü: nüfus ve insan gücü artar; yüksek seviyede huzursuzluk */
+  refugees: {
+    id: 'refugees',
+    cost: [0, 0.03, 0.06, 0.1, 0.14],
+    mods: [
+      { popGrowth: -0.001, stability: 1 },
+      {},
+      { popGrowth: 0.0015, manpower: 0.03 },
+      { popGrowth: 0.003, manpower: 0.06, unrest: 2 },
+      { popGrowth: 0.005, manpower: 0.1, unrest: 4, stability: -2 },
+    ],
+    default: 1,
+  },
 };
 
 export interface GovernmentDef {

@@ -23,6 +23,8 @@ export const B_ROAD = 4;
 export const B_UNIV = 5;
 export const B_MIL = 6;
 export const B_FORT = 7;
+export const B_CAMP = 8;
+export const B_ACADEMY = 9;
 
 export function emptyBudget(): Budget {
   return {

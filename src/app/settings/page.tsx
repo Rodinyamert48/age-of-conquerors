@@ -74,6 +74,9 @@ export default function SettingsPage() {
         </Row>
 
         <SectionTitle>{t('settings.graphics')}</SectionTitle>
+        <Row label={t('settings.territoryReview')} hint={t('settings.territoryReviewHint')}>
+          <Toggle checked={s.territoryReview ?? true} onChange={(v) => s.set({ territoryReview: v })} label={t('settings.territoryReview')} />
+        </Row>
         <Row label={t('settings.colorBlind')} hint={t('settings.colorBlindHint')}>
           <Toggle checked={s.colorBlind} onChange={(v) => s.set({ colorBlind: v })} label={t('settings.colorBlind')} />
         </Row>

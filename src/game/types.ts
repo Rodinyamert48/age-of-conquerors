@@ -14,11 +14,11 @@ export const RESOURCE_IDS: ResourceId[] = ['food', 'iron', 'coal', 'timber'];
 export type UnitType = 'infantry' | 'light' | 'cavalry' | 'artillery' | 'siege' | 'armor' | 'air' | 'navy';
 export const LAND_UNIT_TYPES: UnitType[] = ['infantry', 'light', 'cavalry', 'artillery', 'siege', 'armor', 'air'];
 
-export type BuildingId = 'agriculture' | 'industry' | 'trade' | 'port' | 'road' | 'university' | 'military' | 'fort';
-export const BUILDING_IDS: BuildingId[] = ['agriculture', 'industry', 'trade', 'port', 'road', 'university', 'military', 'fort'];
+export type BuildingId = 'agriculture' | 'industry' | 'trade' | 'port' | 'road' | 'university' | 'military' | 'fort' | 'camp' | 'academy';
+export const BUILDING_IDS: BuildingId[] = ['agriculture', 'industry', 'trade', 'port', 'road', 'university', 'military', 'fort', 'camp', 'academy'];
 
-export type PolicyId = 'tax' | 'military' | 'infrastructure' | 'education' | 'security' | 'welfare' | 'development';
-export const POLICY_IDS: PolicyId[] = ['tax', 'military', 'infrastructure', 'education', 'security', 'welfare', 'development'];
+export type PolicyId = 'tax' | 'military' | 'infrastructure' | 'education' | 'security' | 'welfare' | 'development' | 'refugees';
+export const POLICY_IDS: PolicyId[] = ['tax', 'military', 'infrastructure', 'education', 'security', 'welfare', 'development', 'refugees'];
 
 export type GovernmentType =
   | 'republic'

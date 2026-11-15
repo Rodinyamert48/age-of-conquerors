@@ -15,6 +15,7 @@ import { tally, vetoPowers } from '@/game/un';
 import { evaluateProposal } from '@/game/diplomacy';
 import { relation } from '@/game/query';
 import { deserialize } from '@/game/save';
+import { SAVE_VERSION } from '@/game/engine';
 
 const rich = (ctx: ReturnType<typeof newModernGame>, tag = ctx.s.player) => (ctx.s.countries[tag].treasury = 1e13);
 
@@ -165,8 +166,11 @@ describe('26.2 Faz 5 — generaller', () => {
   it('general orduya atanır, gücünü artırır, zaferle seviye atlar', () => {
     const ctx = newModernGame();
     rich(ctx);
+    expect(runCommand(ctx, { type: 'hireGeneral' }).error).toBe('general.needAcademy');
+    ctx.s.provinces[ctx.s.countries.TUR.capital].buildings[9] = 1;
     expect(runCommand(ctx, { type: 'hireGeneral' }).ok).toBe(true);
     const g = ctx.s.countries.TUR.generals![0];
+    g.level = 1;
     const army = Object.values(ctx.s.armies).find((a) => a.owner === 'TUR' && !a.isNavy)!;
     const p0 = toSim(ctx, army).mods.infantryPower;
     expect(runCommand(ctx, { type: 'assignGeneral', general: g.id, army: army.id }).ok).toBe(true);
@@ -175,8 +179,8 @@ describe('26.2 Faz 5 — generaller', () => {
     generalsAfterBattle(ctx, [army], []);
     generalsAfterBattle(ctx, [army], []);
     expect(g.level).toBe(2);
-    for (let i = 0; i < 6; i++) runCommand(ctx, { type: 'hireGeneral' });
-    expect(ctx.s.countries.TUR.generals!.length).toBe(5);
+    for (let i = 0; i < 20; i++) runCommand(ctx, { type: 'hireGeneral' });
+    expect(ctx.s.countries.TUR.generals!.length).toBe(15);
   });
 });
 
@@ -293,6 +297,8 @@ describe('26.2 Faz 5 — Muğla ve kayıt taşıma', () => {
     expect(loaded.countries.USA.capital).toBe(capBefore >= 2423 ? capBefore + 1 : capBefore);
     expect(loaded.countries.USA.capital).toBe(ctx.s.countries.USA.capital);
     for (const [id, a] of Object.entries(loaded.armies)) expect(a.location, id).toBe(ctx.s.armies[id].location);
-    expect(loaded.saveVersion).toBe(2);
+    expect(loaded.saveVersion).toBe(SAVE_VERSION);
+    expect(loaded.provinces[0].buildings).toHaveLength(10);
+    expect(loaded.countries.TUR.policies.refugees).toBe(1);
   });
 });

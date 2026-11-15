@@ -30,6 +30,9 @@ interface GameStore {
   state: GameState | null;
   /** son turun savaş özeti (kazanılan/kaybedilen bölge, muharebe, kayıp) */
   turnSummary: { gained: number; lost: number; battlesWon: number; battlesLost: number; kills: number; casualties: number } | null;
+  /** tur sonu toprak değişimleri (AoH2 gibi Boşluk ile tek tek gösterilir) */
+  review: TerritoryChange[];
+  reviewIdx: number;
   /** çevrimiçi oda sahibi: süzülmemiş tam durum (konuklara gönderilir) */
   rawState: GameState | null;
   upcoming: Upcoming[];
@@ -75,6 +78,8 @@ export function setNetHooks(h: NetHooks | null) {
 export async function receiveGuestState(state: GameState) {
   await useGame.getState().init();
   roCtx = null;
+  const prev = useGame.getState().state;
+  if (prev && prev.turn !== state.turn && prev.player === state.player) startReview(prev, state);
   useGame.setState({ state, busy: false, playing: false });
 }
 
@@ -97,6 +102,42 @@ export function stepNow() {
 
 export function setHumansInWorker(tags: string[]) {
   send({ type: 'humans', tags });
+}
+
+export interface TerritoryChange {
+  province: number;
+  gained: boolean;
+  /** yeni denetleyen (kaybedilen) ya da önceki denetleyen (kazanılan) */
+  other: string;
+}
+
+/** İki durum arasında oyuncunun kazandığı ve kaybettiği bölgeler (önce kayıplar: fark edilmesi önemli) */
+export function territoryChanges(prev: GameState, next: GameState): TerritoryChange[] {
+  const me = next.player;
+  const lost: TerritoryChange[] = [];
+  const gained: TerritoryChange[] = [];
+  const n = Math.min(prev.provinces.length, next.provinces.length);
+  for (let i = 0; i < n; i++) {
+    const was = prev.provinces[i].controller === me;
+    const is = next.provinces[i].controller === me;
+    if (is && !was) gained.push({ province: i, gained: true, other: prev.provinces[i].controller });
+    else if (was && !is) lost.push({ province: i, gained: false, other: next.provinces[i].controller });
+  }
+  return [...lost, ...gained];
+}
+
+function startReview(prev: GameState, next: GameState) {
+  if (!useSettings.getState().territoryReview) return;
+  const list = territoryChanges(prev, next);
+  if (list.length) useGame.setState({ review: list, reviewIdx: 0 });
+}
+
+/** Gösterimde sonraki bölgeye geç (Boşluk); sonuncudan sonra kapanır */
+export function nextReview(skipAll = false) {
+  const { review, reviewIdx } = useGame.getState();
+  if (!review.length) return;
+  if (skipAll || reviewIdx + 1 >= review.length) useGame.setState({ review: [], reviewIdx: 0 });
+  else useGame.setState({ reviewIdx: reviewIdx + 1 });
 }
 
 let worker: Worker | null = null;
@@ -150,6 +191,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   state: null,
   rawState: null,
   turnSummary: null,
+  review: [],
+  reviewIdx: 0,
   upcoming: [],
   playing: false,
   busy: false,
@@ -235,6 +278,11 @@ export const useGame = create<GameStore>()((set, get) => ({
     send({ type: 'speed', speed: sp });
   },
   step: () => {
+    // Toprak değişimi gösterimi sürerken tur bitirme düğmesi önce gösterimi kapatır
+    if (get().review.length) {
+      nextReview(true);
+      return;
+    }
     if (net) {
       net.step();
       return;
@@ -275,7 +323,8 @@ function onWorkerMessage(e: MessageEvent<FromWorker>) {
         pendingState.resolve();
         pendingState = null;
       }
-      // Tur sonu savaş özeti
+      // Tur sonu savaş özeti ve toprak değişimi gösterimi
+      if (prev && msg.reason === 'turn' && prev.player === msg.state.player) startReview(prev, msg.state);
       if (prev && msg.reason === 'turn' && prev.player === msg.state.player) {
         const me = msg.state.player;
         const a = prev.countries[me]?.stats;
@@ -388,3 +437,6 @@ if (typeof document !== 'undefined') {
 }
 
 export { viewFor };
+
+// Hata ayıklama ve uçtan uca testler için (tek oyunculu tarayıcı oyunu; gizli veri yok)
+if (typeof window !== 'undefined') (window as unknown as { __aoc?: unknown }).__aoc = { useGame };

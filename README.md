@@ -2,6 +2,13 @@
 
 Tarayıcıda çalışan, tamamen istemci taraflı bir büyük strateji oyunu. Age of History 2'nin sade ülke yönetimi ile Age of History 3'ün daha derin ekonomi, diplomasi ve savaş sistemlerini birleştirmeyi hedefler. Sunucu, hesap ya da ücretli API gerektirmez; oyun durumu tarayıcıdaki IndexedDB'de saklanır.
 
+## 26.3 yenilikleri
+
+- **General akademisi** (ülke başına en fazla 5): 1–5 yıldızlı general yetiştirir; akademi seviyesi yükseldikçe yüksek yıldız olasılığı artar. General sınırı 15; "Otomatik ata" boştaki generalleri komutansız ordulara dağıtır.
+- **Özel askerî kamp:** bölgede tek seferde basılabilecek asker 1. seviyede 30 B, 2. seviyede 50 B, 3. seviyede 100 B olur. Pahalı, uzun sürer; aynı bölgede askerî tesis ve kalabalık nüfus ister.
+- **Tur sonu toprak değişimi** (AoH2 gibi): kaybedilen ve ele geçirilen bölgeler sırayla gösterilir, kamera gider ve bölge yanıp söner; Boşluk ile sıradakine geçilir, Esc ile atlanır. Ayarlardan kapatılabilir.
+- **Ülke yönetimi:** verginin altında Araştırma, Mülteciler ve Yatırımlar ayarları.
+
 ## 26.2 yenilikleri
 
 - **Entrika ve diplomasi:** casusluk (istihbarat, sabotaj, ayaklanma) ve İstihbarat Başkanı, savaş gerekçeleri, ambargo ve yaptırım çağrısı, müttefik paylı barış konferansı, nötr başlangıç (ilişkiler 0, ittifak yok), Birleşmiş Milletler (yaptırım, kınama, barış gücü; veto ve oy satın alma), büyük güç sıralaması.

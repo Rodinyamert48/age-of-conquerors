@@ -31,6 +31,8 @@ export interface Selection {
   country: Tag | null;
   armies: string[];
   battle: string | null;
+  /** tur sonu toprak değişimi vurgusu */
+  flash?: { province: number; good: boolean } | null;
 }
 
 export interface RenderOptions {
@@ -385,6 +387,16 @@ export class MapRenderer {
     if (hover >= 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.14)';
       ctx.fill(lod.provincePaths[hover], 'evenodd');
+    }
+    if (sel.flash) {
+      // Nabız gibi atan vurgu: yeşil = ele geçirildi, kırmızı = kaybedildi
+      const pulse = 0.35 + 0.25 * Math.sin(time / 180);
+      const col = sel.flash.good ? '110,210,120' : '235,70,60';
+      ctx.fillStyle = `rgba(${col},${pulse.toFixed(3)})`;
+      ctx.fill(lod.provincePaths[sel.flash.province], 'evenodd');
+      ctx.strokeStyle = `rgba(${col},0.95)`;
+      ctx.lineWidth = px * 3;
+      ctx.stroke(lod.provincePaths[sel.flash.province]);
     }
     if (sel.province !== null) {
       ctx.fillStyle = 'rgba(255,240,200,0.12)';
